@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>สมุดบันทึกประจำวัน</title>
+<meta name="claude:search" content="เว็บแอปสมุดบันทึกประจำวัน (diary / journal) เลือกวันที่ เขียนหัวข้อและเนื้อหา แนบรูปได้หลายรูป ค้นหาและกรองตามเดือน แก้ไขหรือลบได้ ข้อมูลเก็บในบัญชีและซิงก์ข้ามมือถือกับคอม ดีไซน์โทนฟ้าเทาอ่านสบายตา รองรับมือถือและโหมดมืด">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2F5; --surface:#FFFFFF; --ink:#1C2833; --muted:#5F6F7C; --line:#D7DFE5;
+  --accent:#2C6E8F; --accent-ink:#FFFFFF; --soft:#E1EBF1; --danger:#B3402F;
+  --sans:"Noto Sans Thai","Sarabun",system-ui,sans-serif; --serif:"Noto Serif Thai","Noto Sans Thai",Georgia,serif;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#141A20;--surface:#1D252D;--ink:#E6ECF0;--muted:#98A7B3;--line:#2E3A44;--accent:#6FB4D4;--accent-ink:#10202A;--soft:#24313B;--danger:#E58A7A}
+}
+:root[data-theme="dark"]{--bg:#141A20;--surface:#1D252D;--ink:#E6ECF0;--muted:#98A7B3;--line:#2E3A44;--accent:#6FB4D4;--accent-ink:#10202A;--soft:#24313B;--danger:#E58A7A}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 var(--sans);min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:340px 1fr;max-width:1180px;margin:0 auto;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:20px 16px;display:flex;flex-direction:column;gap:12px;background:var(--surface);height:100vh;position:sticky;top:0;overflow:hidden}
+h1{font:600 1.35rem/1.3 var(--serif);margin:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:500}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:5px 10px;font-size:.88rem}
+input[type=text],input[type=search],input[type=date],input[type=month],textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 12px}
+textarea{min-height:300px;resize:vertical;line-height:1.8}
+#list{overflow-y:auto;flex:1;margin:0 -6px;padding:0 6px;display:flex;flex-direction:column;gap:8px}
+.item{text-align:left;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px}
+.item:hover{border-color:var(--accent)}
+.item.active{border-color:var(--accent);background:var(--soft)}
+.item .d{font-size:.82rem;color:var(--muted)}
+.item .t{font-weight:600;margin:0}
+.item .s{font-size:.9rem;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.thumbs{display:flex;gap:4px;margin-top:6px}
+.thumbs img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+.more{display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:var(--soft);font-size:.8rem;color:var(--muted)}
+main{padding:28px 32px 60px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px}
+.card h2{font:600 1.7rem/1.35 var(--serif);margin:0 0 4px}
+.date{color:var(--muted);margin:0 0 16px}
+label{display:block;font-weight:500;margin:14px 0 6px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;max-width:70ch;font-family:var(--serif);line-height:1.95}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:18px}
+.gallery .im{position:relative}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}
+.gallery .x{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:28px;height:28px;background:rgba(0,0,0,.65);color:#fff;line-height:1}
+.note{font-size:.88rem;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:40px 12px}
+.back{display:none}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:20;padding:16px}
+#lb.on{display:grid}
+#lb img{max-width:100%;max-height:100%;border-radius:8px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  aside{height:auto;position:static;min-height:100vh;border-right:0}
+  main{padding:16px 14px 60px}
+  body[data-pane="list"] main{display:none}
+  body[data-pane="editor"] aside{display:none}
+  .back{display:inline-block}
+  .card{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-pane="list">
+<div class="app">
+  <aside>
+    <div class="row" style="justify-content:space-between"><h1>สมุดบันทึกประจำวัน</h1></div>
+    <button class="btn primary" id="newBtn">เขียนบันทึกใหม่</button>
+    <input type="search" id="q" placeholder="ค้นหาคำในหัวข้อหรือเนื้อหา" aria-label="ค้นหา">
+    <div class="row"><input type="month" id="month" aria-label="กรองตามเดือน" style="flex:1;width:auto"><button class="btn small" id="clearF">ล้างตัวกรอง</button></div>
+    <div id="count" class="note"></div>
+    <div id="list"></div>
+    <div class="note" id="storeNote"></div>
+  </aside>
+
+  <main>
+    <section id="editor" class="card" hidden>
+      <div class="row" style="justify-content:space-between">
+        <button class="btn small back" data-back>กลับไปรายการ</button>
+      </div>
+      <label for="date">วันที่</label>
+      <input type="date" id="date">
+      <div id="existNote" class="note" hidden>วันนี้มีบันทึกอยู่แล้ว กำลังแก้ไขบันทึกเดิม</div>
+      <label for="title">หัวข้อ</label>
+      <input type="text" id="title" placeholder="วันนี้เป็นอย่างไรบ้าง" maxlength="150">
+      <label for="content">รายละเอียด</label>
+      <textarea id="content" placeholder="เขียนได้เต็มที่ ขึ้นบรรทัดใหม่ได้ตามต้องการ"></textarea>
+      <label>รูปภาพ</label>
+      <div class="row"><button class="btn" id="pickImg">เลือกรูปจากเครื่อง</button><span class="note">เลือกได้หลายรูป รูปจะถูกย่ออัตโนมัติก่อนอัปโหลด</span></div>
+      <input type="file" id="imgFile" accept="image/*" multiple hidden>
+      <div class="gallery" id="draftGallery"></div>
+      <div class="row" style="margin-top:22px">
+        <button class="btn primary" id="save">บันทึก</button>
+        <button class="btn" id="cancel">ยกเลิก</button>
+      </div>
+    </section>
+
+    <section id="viewer" class="card" hidden>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <button class="btn small back" data-back>กลับไปรายการ</button>
+        <div class="row"><button class="btn small" id="editBtn">แก้ไข</button><button class="btn small danger" id="delBtn">ลบ</button></div>
+      </div>
+      <h2 id="vTitle"></h2>
+      <p class="date" id="vDate"></p>
+      <div class="body" id="vBody"></div>
+      <div class="gallery" id="vGallery"></div>
+    </section>
+
+    <div id="welcome" class="empty">เลือกบันทึกจากรายการ หรือกด “เขียนบันทึกใหม่”</div>
+  </main>
+</div>
+<div id="lb" role="dialog" aria-label="ดูรูปขยาย"><img alt=""></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+let col=null, assets=null, entries=[], draft=null, orig=null, viewing=null, delTimer=null, first=true;
+const U=i=>'/_blob/'+i.id;
+
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmt(d){return new Date(d+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+function pane(p){document.body.dataset.pane=p;window.scrollTo(0,0)}
+function show(which){['editor','viewer','welcome'].forEach(k=>$('#'+k).hidden=k!==which)}
+const find=d=>entries.find(e=>e.date===d);
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+function compress(file){return new Promise((res,rej)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{
+    const M=1280,k=Math.min(1,M/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('แปลงรูปไม่ได้')),'image/jpeg',0.78);
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('อ่านรูปไม่ได้'))};
+  img.src=url;
+})}
+
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase(),m=$('#month').value;
+  const rows=entries.filter(e=>(!m||e.date.startsWith(m))&&(!q||((e.title||'')+' '+(e.content||'')).toLowerCase().includes(q)))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+  $('#count').textContent=entries.length?`แสดง ${rows.length} จาก ${entries.length} บันทึก`:'';
+  const L=$('#list');L.innerHTML='';
+  if(!rows.length){L.innerHTML='<div class="empty">'+(entries.length?'ไม่พบบันทึกที่ตรงกับการค้นหา ลองเปลี่ยนคำหรือล้างตัวกรอง':'ยังไม่มีบันทึก กด “เขียนบันทึกใหม่” เพื่อเริ่มต้น')+'</div>';return}
+  rows.forEach(e=>{
+    const b=document.createElement('button');b.className='item'+((viewing===e.date||draft&&draft.date===e.date)?' active':'');
+    const d=document.createElement('div');d.className='d';d.textContent=fmt(e.date);
+    const t=document.createElement('p');t.className='t';t.textContent=e.title||'(ไม่มีหัวข้อ)';
+    const s=document.createElement('div');s.className='s';s.textContent=e.content||'';
+    b.append(d,t,s);
+    const im=e.images||[];
+    if(im.length){
+      const th=document.createElement('div');th.className='thumbs';
+      im.slice(0,3).forEach(i=>{const x=document.createElement('img');x.src=U(i);x.alt='';x.loading='lazy';th.append(x)});
+      if(im.length>3){const mo=document.createElement('span');mo.className='more';mo.textContent='+'+(im.length-3);th.append(mo)}
+      b.append(th);
+    }
+    b.onclick=()=>openView(e.date);
+    L.append(b);
+  });
+}
+
+function gallery(el,imgs,removable){
+  el.innerHTML='';
+  imgs.forEach((i,n)=>{
+    const w=document.createElement('div');w.className='im';
+    const im=document.createElement('img');im.src=U(i);im.alt='รูปที่ '+(n+1);im.onclick=()=>{$('#lb img').src=U(i);$('#lb').classList.add('on')};
+    w.append(im);
+    if(removable){const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','เอารูปนี้ออก');x.onclick=()=>{draft.images.splice(n,1);gallery(el,draft.images,true)};w.append(x)}
+    el.append(w);
+  });
+}
+function paintView(e){
+  $('#vTitle').textContent=e.title||'(ไม่มีหัวข้อ)';
+  $('#vDate').textContent=fmt(e.date);
+  $('#vBody').textContent=e.content||'';
+  gallery($('#vGallery'),e.images||[],false);
+}
+function openView(d){
+  const e=find(d);if(!e)return;
+  viewing=d;draft=null;paintView(e);resetDel();show('viewer');pane('editor');renderList();
+}
+function resetDel(){clearTimeout(delTimer);$('#delBtn').textContent='ลบ'}
+
+function openEditor(date){
+  const e=find(date);viewing=null;
+  draft=e?clone(e):{date,title:'',content:'',images:[]};
+  orig=e?{date,ids:(e.images||[]).map(i=>i.id)}:{date,ids:[]};
+  fillEditor(!!e);show('editor');pane('editor');renderList();
+}
+function fillEditor(exists){
+  draft.images=draft.images||[];
+  $('#date').value=draft.date;$('#title').value=draft.title||'';$('#content').value=draft.content||'';
+  $('#existNote').hidden=!exists;gallery($('#draftGallery'),draft.images,true);
+}
+function syncDraft(){draft.title=$('#title').value;draft.content=$('#content').value}
+
+$('#date').onchange=()=>{
+  syncDraft();const d=$('#date').value;if(!d)return;
+  const e=find(d);
+  if(e){draft=clone(e);orig={date:d,ids:(e.images||[]).map(i=>i.id)};fillEditor(true);toast('พบบันทึกของวันนี้แล้ว เปิดให้แก้ไข')}
+  else{draft.date=d;$('#existNote').hidden=true}
+};
+$('#pickImg').onclick=()=>{if(!assets){toast('ตอนนี้แนบรูปไม่ได้ ลองเปิดลิงก์ใหม่ในบัญชีเจ้าของ');return}$('#imgFile').click()};
+$('#imgFile').onchange=async ev=>{
+  const files=[...ev.target.files];ev.target.value='';
+  if(!files.length)return;
+  let fail=0;toast('กำลังอัปโหลดรูป…');
+  for(const f of files){try{const r=await assets.upload(await compress(f));draft.images.push({id:r.id})}catch(e){fail++}}
+  gallery($('#draftGallery'),draft.images,true);
+  toast(fail?'เพิ่มรูปไม่สำเร็จ '+fail+' ไฟล์':'เพิ่มรูปแล้ว');
+};
+$('#save').onclick=async()=>{
+  syncDraft();
+  if(!draft.date){toast('กรุณาเลือกวันที่');return}
+  if(!draft.title.trim()&&!draft.content.trim()&&!draft.images.length){toast('กรุณากรอกหัวข้อ เนื้อหา หรือแนบรูปอย่างน้อยหนึ่งอย่าง');return}
+  const rec={date:draft.date,title:draft.title,content:draft.content,images:draft.images.map(i=>({id:i.id})),updated:Date.now()};
+  try{await col.doc(draft.date).set(rec)}catch(e){toast('บันทึกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');return}
+  if(assets&&orig&&orig.date===draft.date){
+    const keep=new Set(draft.images.map(i=>i.id));
+    for(const id of orig.ids)if(!keep.has(id)){try{await assets.delete(id)}catch(e){}}
+  }
+  const d=draft.date;
+  const i=entries.findIndex(e=>e.date===d);if(i>=0)entries[i]=rec;else entries.push(rec);
+  toast('บันทึกแล้ว');openView(d);
+};
+$('#cancel').onclick=()=>{const d=viewing||(draft&&draft.date);draft=null;if(d&&find(d))openView(d);else{show('welcome');pane('list');renderList()}};
+$('#editBtn').onclick=()=>openEditor(viewing);
+$('#delBtn').onclick=async()=>{
+  const b=$('#delBtn');
+  if(b.textContent==='ลบ'){b.textContent='กดอีกครั้งเพื่อยืนยันลบ';delTimer=setTimeout(resetDel,3500);return}
+  resetDel();const e=find(viewing);
+  try{await col.doc(viewing).delete()}catch(x){toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง');return}
+  if(assets&&e)for(const i of e.images||[]){try{await assets.delete(i.id)}catch(x){}}
+  entries=entries.filter(x=>x.date!==viewing);viewing=null;show('welcome');pane('list');renderList();toast('ลบแล้ว');
+};
+$('#newBtn').onclick=()=>{if(!col){toast('ยังไม่พร้อมบันทึก ดูข้อความด้านล่าง');return}openEditor(today())};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>pane('list'));
+$('#q').oninput=renderList;$('#month').onchange=renderList;
+$('#clearF').onclick=()=>{$('#q').value='';$('#month').value='';renderList()};
+$('#lb').onclick=()=>$('#lb').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#lb').classList.remove('on')});
+
+function blocked(msg){$('#welcome').textContent=msg;$('#storeNote').textContent=msg;$('#count').textContent=''}
+
+(async function init(){
+  show('welcome');
+  $('#welcome').textContent='กำลังโหลดบันทึก…';
+  let db=null,user=null;
+  try{
+    if(window.claude){[db,assets,user]=await Promise.all([claude.use('db'),claude.use('assets'),claude.use('user')])}
+  }catch(e){}
+  if(!db||!user){blocked('เปิดบันทึกไม่ได้ กรุณาเปิดลิงก์นี้ขณะล็อกอินบัญชี Claude ของคุณ (ในแอปหรือเบราว์เซอร์) แล้วลองใหม่');return}
+  let id;try{id=await user.id()}catch(e){}
+  if(!id){blocked('ไม่พบบัญชีผู้ใช้ กรุณาล็อกอิน Claude แล้วเปิดลิงก์ใหม่');return}
+  col=db.collection('data/users/'+id);
+  $('#storeNote').textContent='บันทึกเก็บในบัญชี Claude ของคุณ ซิงก์ทุกเครื่องที่ล็อกอิน ไม่ควรแชร์ลิงก์นี้ให้คนอื่น';
+  const wait=setTimeout(()=>{if(first)blocked('โหลดช้าผิดปกติ ตรวจสอบอินเทอร์เน็ตแล้วเปิดลิงก์ใหม่')},12000);
+  col.onSnapshot(snap=>{
+    entries=snap.docs.map(d=>d.data()).filter(Boolean);
+    renderList();
+    if(first){
+      first=false;clearTimeout(wait);
+      $('#welcome').textContent='เลือกบันทึกจากรายการ หรือกด “เขียนบันทึกใหม่”';
+      if(!window.matchMedia('(max-width:820px)').matches){if(find(today()))openView(today());else openEditor(today())}
+    }else if(viewing){const e=find(viewing);if(e)paintView(e);else{viewing=null;show('welcome');pane('list')}}
+  },()=>blocked('เชื่อมต่อที่เก็บข้อมูลไม่ได้ ลองเปิดลิงก์ใหม่'));
+})();
+})();
+</script>
+</body>
+</html>
